@@ -6,14 +6,14 @@ library(psych)     # Cronbach's alpha
 library(broom)     # tidy parameter tables
 
 
-# ---- 1. Import -------------------------------------------------------
-survey <- read_sav("Multicultural Perspectives 2.0_May 16, 2026_07.14.sav (CLEAN - COMBINED)).sav")    # <-- edit path if needed
+# import data
+survey <- read_sav("data/Multicultural Perspectives 2.0_May 16, 2026_07.14.sav (CLEAN - COMBINED)).sav")    # <-- edit path if needed
 s <- zap_labels(survey)
 
-stopifnot(nrow(s) == 382)                # already the cleaned sample
+stopifnot(nrow(s) == 382) # already the cleaned sample
 
 
-# ---- 2. Reliability of the outcome scales ----------------------------
+# outcome scales
 behav_items  <- c("energy", "meat", "travel", "seek",
                   "talk", "sign", "contact", "donate")
 policy_items <- c("coal", "gas", "renewables")
@@ -22,14 +22,14 @@ alpha_behav  <- psych::alpha(s[behav_items])
 alpha_policy <- psych::alpha(s[policy_items])
 
 cat("Cronbach's alpha, behaviour (reported .911):", round(alpha_behav$total$raw_alpha, 3), "\n")
-cat("Cronbach's alpha, policy    (reported .90): ", round(alpha_policy$total$raw_alpha, 3), "\n")
+cat("Cronbach's alpha, policy (reported .90): ", round(alpha_policy$total$raw_alpha, 3), "\n")
 
 
-# ---- 3. Check the standardised variables -----------------------------
+# standardized variables
 # The SPSS models used z-scored outcomes and z-scored identity salience.
 # These should all return TRUE (z-scores computed on all available cases).
-all.equal(as.numeric(scale(s$dv.behaviour)),      s$Zdv.behaviour,      check.attributes = FALSE)
-all.equal(as.numeric(scale(s$dv.policy)),         s$Zdv.policy,         check.attributes = FALSE)
+all.equal(as.numeric(scale(s$dv.behaviour)), s$Zdv.behaviour, check.attributes = FALSE)
+all.equal(as.numeric(scale(s$dv.policy)), s$Zdv.policy, check.attributes = FALSE)
 all.equal(as.numeric(scale(s$identity_salience)), s$Zidentity_salience, check.attributes = FALSE)
 
 ## levels for these variables
@@ -48,7 +48,6 @@ all.equal(as.numeric(scale(s$identity_salience)), s$Zidentity_salience, check.at
 #Not sure
 
 #Into one categorical for analysis purposes:
-
 #neither overseas contact nor family support (0), 
 #ocial contact only (1), 
 #financial or material support only (2), and 
@@ -68,13 +67,21 @@ s_2 <- s |>
     home_contact == 4 & home_support %in% 1:2 ~ 2, #support only
     home_contact == 4 & home_support == 3 ~ 0, #neither
     TRUE ~ NA_real_
-  ),
-  set_variable_labels(transnational_recoded = ))
+  ))
+
 s_2 %>% count(home_contact, home_support, transnational_recoded) 
+
 View(survey |> count(english.l,arabic,mandarin, cantonese, vietnamese.l,
                korean.l, hindi, punjabi, tagalog, spanish.l, 
                nepali, greek.l, italian.l, other.l, language.text, 
                language_count, multilingual_flag, language_profile))
+
+result <- survey |> count(english.l,arabic,mandarin, cantonese, vietnamese.l,
+               korean.l, hindi, punjabi, tagalog, spanish.l, 
+               nepali, greek.l, italian.l, other.l, language.text, 
+               language_count, multilingual_flag, language_profile)
+
+
 #okay language is good
 survey |> count(religion.b, religion.text)
 
@@ -83,11 +90,11 @@ names(survey)
 survey |> count(migration_history)
 
 
-# ---- 4. Prepare predictors -------------------------------------------
+# predictor variables
 # In R the FIRST factor level is the reference category.
 d <- s_2 %>%
   mutate(
-    # There is one non-binary response, I've kept it as is for now, but might turn this into a binary variable
+    # turning gender itnot a binary variable
     gender_f = case_when(gender == 2 ~ "Woman",
                          gender %in% c(1,3) ~ "Not Woman",
                          TRUE ~ NA_character_) |> 
@@ -180,11 +187,11 @@ View(survey |> count(barrier_busy01, barrier_unsure01, barrier_know01,
 # four models plus the covariate (reference = not Aboriginal/TSI)
 m_beh_1a <- lm(reformulate(c(cultural_preds, "atsi_f"), "Zdv.behaviour"), data = d)
 m_pol_1a <- lm(reformulate(c(cultural_preds, "atsi_f"), "Zdv.policy"), data = d)
-m_beh_2a <- lm(reformulate(c(extended_preds, "atsi_f"), "Zdv.behaviour"), data = d)
-m_pol_2a <- lm(reformulate(c(extended_preds, "atsi_f"), "Zdv.policy"), data = d)
+#m_beh_2a <- lm(reformulate(c(extended_preds, "atsi_f"), "Zdv.behaviour"), data = d)
+#m_pol_2a <- lm(reformulate(c(extended_preds, "atsi_f"), "Zdv.policy"), data = d)
 summary(m_beh_1a)
 
-install.packages("sjPlot")
+
 library(sjPlot)
 labels <- c("age" = "Age",
             "gender_fNot woman" = "Gender: not woman (ref. woman)",
@@ -210,15 +217,6 @@ tab_model(m_pol_1a,
           show.se = TRUE, show.stat = TRUE, pred.labels = labels)
 summary(m_pol_1a)
 
-tab_model(m_beh_2a,
-          dv.labels = c("Behaviour"),
-          show.se = TRUE, show.stat = TRUE, pred.labels = labels)
-summary(m_beh_2a)
-
-tab_model(m_pol_2a,
-          dv.labels = c("Policy"),
-          show.se = TRUE, show.stat = TRUE, pred.labels = labels)
-summary(m_pol_2a)
 
 ##omnibus tests
 #### function for bonferroni tests
@@ -241,29 +239,6 @@ pairwise_bonf(m_beh_1a, "transnational_f")
 car::Anova(m_pol_1a, type = 3)
 pairwise_bonf(m_pol_1a, "language_f")
 pairwise_bonf(m_pol_1a, "migration_f")
-
-
-##omnibus tests
-car::Anova(m_beh_2a, type = 3)
-broom::tidy(m_beh_2a) |> dplyr::filter(grepl("barrier", term))
-pairwise_bonf(m_beh_2a, "gender_f")
-pairwise_bonf(m_beh_2a, "transnational_f")
-pairwise_bonf(m_beh_2a, "aus_culture")
-pairwise_bonf(m_beh_2a, "barrier_busy01")
-pairwise_bonf(m_beh_2a, "barrier_unsure01")
-pairwise_bonf(m_beh_2a, "barrier_eff01")
-pairwise_bonf(m_beh_2a, "barrier_concern01")
-broom::glance(m_beh_2a)
-broom::tidy(m_beh_2a) |> dplyr::filter(term %in% c("Zidentity_salience", "aus_culture"))
-
-car::Anova(m_pol_2a, type = 3)
-pairwise_bonf(m_pol_2a, "gender_f")
-pairwise_bonf(m_pol_2a, "language_f")
-pairwise_bonf(m_pol_2a, "migration_f")
-pairwise_bonf(m_pol_2a, "migration_f")
-broom::glance(m_pol_2a)
- 
-broom::tidy(m_pol_2a) |> dplyr::filter(term %in% c("barrier_concern01", "barrier_enough01"))
 
 names(s_2)
 s_2 |> count(language.text, language_count, multilingual_flag)

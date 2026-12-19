@@ -9,7 +9,7 @@ outcome_cols <- c("Behavioural intentions" = "#0F6E8C",
                   "Policy support"         = "#D9822B")
 
 
-# ---- Figure 1: coefficient plot of both cultural models ------------
+# Figure 1: coefficients both cultural models
 
 # Display labels and grouping for each model term.
 # The term names must match the coefficient names in summary() exactly
@@ -82,10 +82,10 @@ fig1 <- fig1 +
 
 fig1
 
-ggsave(here("figure1_coefficients.png"), fig1, width = 8, height = 7, dpi = 300, bg = "white")
+#ggsave(here("figure1_coefficients.png"), fig1, width = 8, height = 7, dpi = 300, bg = "white")
 
 
-# ---- Figure 2: estimated marginal means with Bonferroni brackets ---
+# Figure 2: marginal means, Bonferroni
 
 fmt_p <- function(p) {
   ifelse(p < .001, "p < .001", paste0("p = ", sub("^0", "", sprintf("%.3f", p))))
@@ -169,7 +169,7 @@ ggsave(here("figure2_marginal_means.png"), fig2, width = 9, height = 4.5, dpi = 
 # labels, and `s` (zap_labels(survey)) for the numeric codes.
 library(haven)
 
-# Step 1: check the codes behind each variable before trusting the figure
+# check the codes behind each variable before trusting the figure
 for (v in c("migration_history", "parents", "language_count",
             "ethnicity_count", "indigenous", "abtsi", "religion.b")) {
   cat("\n====", v, "====\n")
@@ -183,8 +183,7 @@ for (v in c("migration_history", "parents", "language_count",
 N <- nrow(s)
 
 # Panel A: generational background, with second generation split by the
-# `parents` question. Labels come from the SPSS value labels, so check
-# they read well and edit them in the plot if needed.
+# `parents` question. 
 gen_df <- survey |>
   filter(!is.na(migration_history)) |>
   mutate(code       = as.numeric(migration_history),
@@ -200,11 +199,11 @@ gen_df <- survey |>
 
 # Panel B: separate yes/no characteristics.
 # Definitions (check against the codes printed in step 1):
-#   religion.b == 1        -> identifies with a religion or faith
-#   language_count > 1     -> speaks more than one language at home/with family
-#   ethnicity_count > 1    -> selected more than one ethnic identity
-#   indigenous == 1        -> Indigenous to a country or region outside Australia
-#   abtsi 1-3              -> Aboriginal and/or Torres Strait Islander
+# religion.b == 1 -> identifies with a religion or faith
+# language_count > 1 -> speaks more than one language at home/with family
+#ethnicity_count > 1 -> selected more than one ethnic identity
+#indigenous == 1 -> Indigenous to a country or region outside Australia
+#abtsi 1-3-> Aboriginal and/or Torres Strait Islander
 ident_df <- tibble(
   category = c("Identifies with a religion or faith",
                "Speaks more than one language\nat home or with family",
@@ -221,7 +220,7 @@ ident_df <- tibble(
   arrange(desc(pct)) |>
   mutate(category = factor(category, levels = rev(category)))
 
-# Step 2: compare these with the sample characteristics table
+# compare these with the sample characteristics table
 print(gen_df)
 print(ident_df)
 
@@ -240,7 +239,7 @@ desc_bar <- function(df, title, fill) {
           plot.title.position = "plot")
 }
 
-fig_desc <- desc_bar(gen_df,   "A.",             "#0F6E8C") /
+fig_desc <- desc_bar(gen_df, "A.", "#0F6E8C") /
             desc_bar(ident_df, "B.", "#D9822B")
 
 fig_desc
