@@ -50,3 +50,5 @@ rsconnect/
 
 #all data
 *data/
+*.csv
+*.sav
